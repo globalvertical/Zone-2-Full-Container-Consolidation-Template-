@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="pageTitle">MAISON CARGO — 整柜集货系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{
+  --bg:#F4EFE6; --bg-2:#EBE3D4; --ink:#2A1A0F; --ink-2:#4A3524;
+  --gold:#B08D57; --gold-2:#8C6A3E; --line:#C9B79A; --cream:#FBF7EF;
+  --danger:#8B2E2E; --ok:#3E5B3B;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;font-weight:400;letter-spacing:.01em}
+body{
+  background-image:
+    radial-gradient(circle at 20% 10%,rgba(176,141,87,.06),transparent 50%),
+    radial-gradient(circle at 80% 90%,rgba(176,141,87,.05),transparent 50%),
+    repeating-linear-gradient(45deg,transparent 0 60px,rgba(176,141,87,.025) 60px 61px);
+  min-height:100vh;
+}
+.serif{font-family:'Cormorant Garamond',serif;font-weight:500;letter-spacing:.03em}
+.wrap{max-width:1560px;margin:0 auto;padding:32px 40px 80px}
+
+.masthead{border:1px solid var(--line);background:var(--cream);padding:36px 44px;position:relative;margin-bottom:36px}
+.masthead::before,.masthead::after{content:"";position:absolute;left:14px;right:14px;height:1px;background:var(--gold)}
+.masthead::before{top:14px}.masthead::after{bottom:14px}
+.masthead-row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:20px}
+.brand-mark{width:64px;height:64px;border:1px solid var(--gold);display:grid;place-items:center;border-radius:50%;position:relative}
+.brand-mark::after{content:"";position:absolute;inset:4px;border:1px solid var(--gold);border-radius:50%;opacity:.5}
+.brand-mark span{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--gold-2);font-weight:600}
+.brand-text h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:38px;letter-spacing:.28em;color:var(--ink)}
+.brand-text .tag{font-size:11px;letter-spacing:.5em;color:var(--gold-2);text-transform:uppercase;margin-top:6px}
+.masthead-meta{text-align:right;font-size:11px;letter-spacing:.35em;text-transform:uppercase;color:var(--ink-2)}
+.masthead-meta strong{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;letter-spacing:.15em;color:var(--gold-2);margin-top:4px;font-weight:500}
+.lang-toggle{display:inline-flex;border:1px solid var(--gold);margin-top:10px}
+.lang-toggle button{background:transparent;border:none;padding:6px 14px;font-size:10px;letter-spacing:.35em;color:var(--ink-2);cursor:pointer;font-family:'Inter',sans-serif}
+.lang-toggle button.active{background:var(--gold);color:var(--cream)}
+
+.panel{background:var(--cream);border:1px solid var(--line);padding:28px 30px;position:relative}
+.panel + .panel{margin-top:24px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.panel-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--ink)}
+.panel-title small{display:block;font-family:'Inter',sans-serif;font-weight:400;font-size:10px;letter-spacing:.4em;color:var(--gold-2);margin-top:4px}
+.panel-eyebrow{font-size:10px;letter-spacing:.4em;color:var(--gold-2);text-transform:uppercase}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+@media(max-width:960px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:10px;letter-spacing:.35em;text-transform:uppercase;color:var(--gold-2)}
+.field input,.field select,.field textarea{
+  background:transparent;border:none;border-bottom:1px solid var(--line);padding:10px 2px;
+  font-family:'Inter',sans-serif;font-size:14px;color:var(--ink);outline:none;transition:.2s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-bottom-color:var(--gold)}
+.field textarea{resize:vertical;min-height:60px}
+
+.btn{display:inline-flex;align-items:center;gap:10px;justify-content:center;padding:12px 26px;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:11px;letter-spacing:.35em;text-transform:uppercase;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;transition:.2s}
+.btn:hover{background:var(--ink);color:var(--cream)}
+.btn.gold{border-color:var(--gold);color:var(--gold-2)}
+.btn.gold:hover{background:var(--gold);color:var(--cream)}
+.btn.solid{background:var(--ink);color:var(--cream)}
+.btn.solid:hover{background:var(--gold-2);border-color:var(--gold-2)}
+.btn.ghost{border-color:var(--line);color:var(--ink-2)}
+.btn.ghost:hover{background:var(--bg-2);color:var(--ink)}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.danger:hover{background:var(--danger);color:var(--cream)}
+.btn.sm{padding:8px 16px;font-size:10px;letter-spacing:.3em}
+
+.client-strip{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.client-card{min-width:260px;border:1px solid var(--line);background:var(--bg);padding:18px 20px;cursor:pointer;position:relative;transition:.2s}
+.client-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.client-card.active{border-color:var(--gold);background:var(--cream);box-shadow:0 0 0 1px var(--gold) inset}
+.client-card .cc-name{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:.05em;color:var(--ink)}
+.client-card .cc-meta{font-size:11px;color:var(--ink-2);margin-top:6px;letter-spacing:.05em;line-height:1.5}
+.client-card .cc-tag{position:absolute;top:12px;right:14px;font-size:9px;letter-spacing:.3em;color:var(--gold-2);text-transform:uppercase}
+.client-card .cc-del{position:absolute;bottom:10px;right:12px;background:none;border:none;color:var(--ink-2);cursor:pointer;opacity:.4;transition:.2s;padding:4px}
+.client-card:hover .cc-del{opacity:1;color:var(--danger)}
+
+.supplier-row{border:1px solid var(--line);background:var(--bg);padding:20px 22px;margin-bottom:14px;display:grid;grid-template-columns:80px 1fr auto;gap:20px;align-items:center}
+.sup-thumb{width:80px;height:80px;background:var(--bg-2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.sup-thumb img{width:100%;height:100%;object-fit:cover}
+.sup-thumb i{color:var(--gold-2);font-size:24px}
+.sup-body h4{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;letter-spacing:.05em}
+.sup-body .sm-line{font-size:12px;color:var(--ink-2);margin-top:4px;letter-spacing:.03em}
+.sup-body .metrics{display:flex;flex-wrap:wrap;gap:18px;margin-top:10px;font-size:12px}
+.sup-body .metrics span{color:var(--ink-2)}
+.sup-body .metrics b{color:var(--ink);font-weight:600;margin-left:4px;font-family:'Cormorant Garamond',serif;font-size:16px}
+.sup-actions{display:flex;flex-direction:column;gap:8px}
+
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--gold);background:var(--cream)}
+.totals .cell{padding:24px 20px;text-align:center;border-right:1px solid var(--line);position:relative}
+.totals .cell:last-child{border-right:none}
+.totals .cell .k{font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold-2)}
+.totals .cell .v{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:500;color:var(--ink);margin-top:8px;letter-spacing:.02em}
+.totals .cell .u{font-size:10px;letter-spacing:.3em;color:var(--ink-2);text-transform:uppercase}
+@media(max-width:960px){.totals{grid-template-columns:1fr 1fr}.totals .cell{border-right:none;border-bottom:1px solid var(--line)}}
+
+.empty{text-align:center;padding:60px 20px;color:var(--ink-2);border:1px dashed var(--line)}
+.empty .e-mark{font-family:'Cormorant Garamond',serif;font-size:44px;color:var(--gold);letter-spacing:.3em}
+.empty p{margin-top:12px;font-size:12px;letter-spacing:.25em;text-transform:uppercase}
+
+.modal-bd{position:fixed;inset:0;background:rgba(42,26,15,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+.modal-bd.open{display:flex}
+.modal{background:var(--cream);border:1px solid var(--gold);max-width:840px;width:100%;max-height:92vh;overflow-y:auto;padding:40px 44px;position:relative}
+.modal::before,.modal::after{content:"";position:absolute;left:12px;right:12px;height:1px;background:var(--gold)}
+.modal::before{top:12px}.modal::after{bottom:12px}
+.modal h2{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;text-align:center;margin-bottom:6px}
+.modal .sub{text-align:center;font-size:10px;letter-spacing:.4em;color:var(--gold-2);text-transform:uppercase;margin-bottom:28px}
+.modal-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:26px;flex-wrap:wrap}
+.close-x{position:absolute;top:20px;right:22px;background:none;border:none;font-size:22px;color:var(--ink-2);cursor:pointer}
+.close-x:hover{color:var(--danger)}
+
+.viz-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.viz-controls select{background:var(--bg);border:1px solid var(--line);padding:10px 14px;font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--ink);outline:none}
+.viz-controls .icon-btn{width:40px;height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:.2s}
+.viz-controls .icon-btn:hover{border-color:var(--gold);color:var(--gold-2)}
+.viz-canvas{width:100%;height:620px;background:#0B0F17;border:1px solid var(--gold);position:relative;overflow:hidden}
+.viz-tag{position:absolute;top:16px;left:16px;background:rgba(11,15,23,.82);color:#E6D3A3;padding:8px 16px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;border:1px solid var(--gold);pointer-events:none;z-index:5}
+.viz-legend{position:absolute;top:16px;right:16px;background:rgba(11,15,23,.82);color:#E6D3A3;padding:10px 14px;font-size:10px;letter-spacing:.15em;border:1px solid var(--gold);z-index:5;line-height:1.6}
+.viz-legend .bar{width:140px;height:8px;margin:6px 0;background:linear-gradient(90deg,#3D7EDB,#57C9C9,#F2C14E,#E67E45,#C2382B);border:1px solid #E6D3A3}
+.viz-legend .row{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.2em;opacity:.8}
+.viz-cargoinfo{position:absolute;left:16px;bottom:16px;background:rgba(11,15,23,.9);color:#F2E4C7;padding:14px 18px;font-size:12px;letter-spacing:.05em;border:1px solid var(--gold);z-index:6;min-width:280px;display:none;line-height:1.7}
+.viz-cargoinfo.open{display:block}
+.viz-cargoinfo h5{font-family:'Cormorant Garamond',serif;font-size:20px;letter-spacing:.1em;color:#E6D3A3;margin-bottom:6px}
+.viz-cargoinfo .row{display:flex;justify-content:space-between;gap:20px;font-size:11px}
+.viz-cargoinfo .row b{color:#F2C14E;font-family:'Cormorant Garamond',serif;font-size:15px}
+.viz-cargoinfo .close{position:absolute;top:6px;right:8px;background:none;border:none;color:#E6D3A3;cursor:pointer;font-size:16px}
+.viz-info{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);margin-top:20px;background:var(--bg)}
+.viz-info .vi{padding:18px 16px;text-align:center;border-right:1px solid var(--line)}
+.viz-info .vi:last-child{border-right:none}
+.viz-info .vi .k{font-size:9px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold-2)}
+.viz-info .vi .v{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500;margin-top:6px}
+@media(max-width:640px){.viz-info{grid-template-columns:1fr 1fr}.viz-info .vi{border-right:none;border-bottom:1px solid var(--line)}}
+
+.playback{margin-top:20px;border:1px solid var(--line);background:var(--bg);padding:16px 20px}
+.playback .pb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:10px}
+.playback .pb-title{font-family:'Cormorant Garamond',serif;font-size:18px;letter-spacing:.15em;font-weight:600;color:var(--ink)}
+.playback .pb-title small{display:block;font-size:9px;letter-spacing:.35em;color:var(--gold-2);text-transform:uppercase;margin-top:2px}
+.playback .pb-ctrls{display:flex;gap:8px;align-items:center}
+.playback .pb-ctrls button{width:36px;height:36px;border:1px solid var(--line);background:var(--cream);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.playback .pb-ctrls button:hover{border-color:var(--gold);color:var(--gold-2)}
+.pb-track{position:relative;height:36px;background:var(--bg-2);border:1px solid var(--line);cursor:pointer;overflow:hidden}
+.pb-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--gold),var(--gold-2));width:0%;transition:width .2s}
+.pb-thumb{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0}
+.pb-caption{margin-top:8px;font-size:11px;color:var(--ink-2);letter-spacing:.05em;font-family:'Inter',sans-serif;min-height:18px}
+.pb-caption b{color:var(--gold-2);font-family:'Cormorant Garamond',serif;font-size:14px}
+
+.util-wrap{margin-top:20px}
+.util-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-2);margin-bottom:8px}
+.util-bar{height:6px;background:var(--bg-2);border:1px solid var(--line);overflow:hidden}
+.util-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-2));width:0%;transition:width .6s}
+
+.toast{position:fixed;bottom:32px;right:32px;background:var(--ink);color:var(--cream);padding:14px 28px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;border:1px solid var(--gold);z-index:200;animation:fadeI .3s}
+@keyframes fadeI{from{opacity:0;transform:translateY(10px)}}
+
+.dim3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.dim3 .field label{font-size:9px}
+
+.orn{display:flex;align-items:center;justify-content:center;gap:14px;margin:24px 0;color:var(--gold-2)}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:var(--line)}
+.orn span{font-family:'Cormorant Garamond',serif;font-size:12px;letter-spacing:.4em;text-transform:uppercase}
+
+.foot{text-align:center;margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:10px;letter-spacing:.4em;text-transform:uppercase;color:var(--ink-2)}
+.foot strong{color:var(--gold-2);font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="masthead-row">
+      <div class="brand">
+        <div class="brand-mark"><span>M</span></div>
+        <div class="brand-text">
+          <h1>MAISON CARGO</h1>
+          <div class="tag" data-i18n="brandTag">Manifeste · Consolidation · Excellence</div>
+        </div>
+      </div>
+      <div class="masthead-meta">
+        <span data-i18n="systemName">整柜集货系统</span>
+        <strong id="todayDate">—</strong>
+        <div class="lang-toggle">
+          <button data-lang="zh" class="active">中文</button>
+          <button data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><div class="panel-title" data-i18n="clientsTitle">Clientèle <small data-i18n="clientsSub">Client Directory · 客户档案</small></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn gold" id="newClientBtn"><i class="fas fa-plus"></i> <span data-i18n="btnNewClient">新建客户</span></button>
+        <button class="btn ghost sm" id="backupBtn"><i class="fas fa-download"></i> <span data-i18n="btnBackup">备份</span></button>
+        <button class="btn ghost sm" id="restoreBtn"><i class="fas fa-upload"></i> <span data-i18n="btnRestore">恢复</span></button>
+        <input type="file" id="restoreFile" accept=".json" style="display:none">
+      </div>
+    </div>
+    <div id="clientStrip" class="client-strip"></div>
+  </section>
+
+  <div id="clientDetail" style="display:none">
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-eyebrow" id="clientEyebrow">— Dossier —</div>
+          <div class="panel-title serif" id="clientName" style="text-transform:none;letter-spacing:.08em">—</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn ghost sm" id="editClientBtn"><i class="fas fa-pen"></i> <span data-i18n="btnEditClient">编辑资料</span></button>
+        </div>
+      </div>
+      <div class="grid-4" id="clientInfoGrid"></div>
+    </section>
+
+    <section class="panel" style="padding:0;background:transparent;border:none">
+      <div class="totals">
+        <div class="cell"><div class="k">Fournisseurs</div><div class="v" id="tSuppliers">0</div><div class="u" data-i18n="totSuppliers">供应商总数</div></div>
+        <div class="cell"><div class="k">Colis</div><div class="v" id="tPackages">0</div><div class="u" data-i18n="totPackages">总包装件数</div></div>
+        <div class="cell"><div class="k">Volume</div><div class="v" id="tVolume">0.00</div><div class="u" data-i18n="totVolume">CBM · 总体积</div></div>
+        <div class="cell"><div class="k">Poids</div><div class="v" id="tWeight">0.0</div><div class="u" data-i18n="totWeight">KG · 总重量</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title" data-i18n="suppliersTitle">Fournisseurs <small data-i18n="suppliersSub">Suppliers & Goods · 供应商明细</small></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn gold" id="newSupplierBtn"><i class="fas fa-plus"></i> <span data-i18n="btnAddSupplier">添加供应商货物</span></button>
+          <button class="btn ghost sm" id="importExcelBtn"><i class="fas fa-file-import"></i> <span data-i18n="btnImportExcel">导入 Excel</span></button>
+          <input type="file" id="importExcelFile" accept=".xlsx,.xls,.csv" style="display:none">
+        </div>
+      </div>
+      <div id="supplierList"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title" data-i18n="loadingTitle">Chargement 3D <small data-i18n="loadingSub">Physical Stacking Simulation · 真实物理堆叠</small></div></div>
+        <div class="viz-controls">
+          <select id="containerSelect">
+            <option value="20GP">20GP · 28 CBM</option>
+            <option value="40GP">40GP · 48 CBM</option>
+            <option value="40HQ" selected>40HQ · 68 CBM</option>
+          </select>
+          <button class="icon-btn" id="rotateBtn" title="Rotate"><i class="fas fa-sync-alt"></i></button>
+          <button class="icon-btn" id="zoomInBtn" title="Zoom in"><i class="fas fa-search-plus"></i></button>
+          <button class="icon-btn" id="zoomOutBtn" title="Zoom out"><i class="fas fa-search-minus"></i></button>
+          <button class="icon-btn" id="resetCamBtn" title="Reset"><i class="fas fa-home"></i></button>
+          <button class="btn gold sm" id="refresh3DBtn"><i class="fas fa-cube"></i> <span data-i18n="btnRepack">重新装柜</span></button>
+          <button class="btn solid sm" id="exportExcelBtn"><i class="fas fa-file-excel"></i> <span data-i18n="btnExportExcel">导出 Excel</span></button>
+        </div>
+      </div>
+      <div id="threeCanvas" class="viz-canvas">
+        <div class="viz-tag"><i class="fas fa-truck-moving"></i> &nbsp;<span data-i18n="vizTag">车头起点 · 重货垫底 · 逐层堆叠</span></div>
+        <div class="viz-legend">
+          <div data-i18n="legendTitle">重量色阶 · Weight</div>
+          <div class="bar"></div>
+          <div class="row"><span data-i18n="legendLight">轻</span><span data-i18n="legendHeavy">重</span></div>
+        </div>
+        <div class="viz-cargoinfo" id="cargoInfo">
+          <button class="close" id="cargoInfoClose">&times;</button>
+          <h5 id="ciTitle">—</h5>
+          <div class="row"><span data-i18n="ciDim">尺寸 (cm)</span><b id="ciDim">—</b></div>
+          <div class="row"><span data-i18n="ciWeight">单件重量</span><b id="ciWeight">—</b></div>
+          <div class="row"><span data-i18n="ciPos">位置 XYZ</span><b id="ciPos">—</b></div>
+          <div class="row"><span data-i18n="ciSupport">底面支撑</span><b id="ciSupport">—</b></div>
+          <div class="row"><span data-i18n="ciSeq">装载顺序</span><b id="ciSeq">—</b></div>
+        </div>
+      </div>
+
+      <div class="playback">
+        <div class="pb-head">
+          <div class="pb-title" data-i18n="playbackTitle">装柜动作拆解 <small data-i18n="playbackSub">Loading Sequence Playback</small></div>
+          <div class="pb-ctrls">
+            <button id="pbFirst" title="First"><i class="fas fa-step-backward"></i></button>
+            <button id="pbPrev" title="Prev"><i class="fas fa-backward"></i></button>
+            <button id="pbPlay" title="Play"><i class="fas fa-play"></i></button>
+            <button id="pbNext" title="Next"><i class="fas fa-forward"></i></button>
+            <button id="pbLast" title="Last"><i class="fas fa-step-forward"></i></button>
+            <select id="pbSpeed" style="background:var(--cream);border:1px solid var(--line);padding:6px 10px;font-size:10px;letter-spacing:.2em">
+              <option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option>
+            </select>
+          </div>
+        </div>
+        <div class="pb-track" id="pbTrack">
+          <div class="pb-fill" id="pbFill"></div>
+          <div class="pb-thumb" id="pbThumb"></div>
+        </div>
+        <div class="pb-caption" id="pbCaption">—</div>
+      </div>
+
+      <div class="util-wrap">
+        <div class="util-label"><span data-i18n="utilLabel">Taux de remplissage · 空间利用率</span><span id="utilTxt">0%</span></div>
+        <div class="util-bar"><div class="util-fill" id="utilFill"></div></div>
+      </div>
+      <div class="viz-info">
+        <div class="vi"><div class="k">Container</div><div class="v" id="infoType">40HQ</div></div>
+        <div class="vi"><div class="k">Max CBM</div><div class="v" id="infoMax">68</div></div>
+        <div class="vi"><div class="k">Used CBM</div><div class="v" id="infoUsed">0.00</div></div>
+        <div class="vi"><div class="k">Utilization</div><div class="v" id="infoUtil">0%</div></div>
+      </div>
+      <div class="orn"><span>Maison Cargo · Excellence Logistique</span></div>
+    </section>
+  </div>
+
+  <div id="noClientBlock" class="panel">
+    <div class="empty">
+      <div class="e-mark">M · C</div>
+      <p data-i18n="emptyClient">请先创建或选择一位客户</p>
+      <div style="margin-top:22px"><button class="btn gold" onclick="document.getElementById('newClientBtn').click()"><i class="fas fa-plus"></i> <span data-i18n="btnNewClient">新建客户</span></button></div>
+    </div>
+  </div>
+
+  <div class="foot">Maison Cargo &nbsp;·&nbsp; <strong data-i18n="footTag">Full Container Consolidation</strong> &nbsp;·&nbsp; Since MMXXV</div>
+</div>
+
+<!-- Client Modal -->
+<div class="modal-bd" id="clientModal">
+  <div class="modal">
+    <button class="close-x" data-close>&times;</button>
+    <h2 id="clientModalTitle" data-i18n="clientModalNew">新建客户</h2>
+    <div class="sub">Nouveau Dossier Client</div>
+    <div class="grid-2">
+      <div class="field"><label data-i18n="fClientName">客户名称 · Client Name</label><input id="c_name" type="text"></div>
+      <div class="field"><label data-i18n="fPhone">联系电话 · Phone</label><input id="c_phone" type="text"></div>
+      <div class="field" style="grid-column:1/-1"><label data-i18n="fAddress">收货地址 · Delivery Address</label><input id="c_address" type="text"></div>
+      <div class="field" style="grid-column:1/-1"><label data-i18n="fNotes">收货信息 · Consignee / Notes</label><textarea id="c_notes"></textarea></div>
+      <div class="field"><label data-i18n="fContainer">柜型 · Container Type</label>
+        <select id="c_container">
+          <option value="20GP">20GP · 28 CBM</option>
+          <option value="40GP">40GP · 48 CBM</option>
+          <option value="40HQ" selected>40HQ · 68 CBM</option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="fQty">柜量 · Container Qty</label><input id="c_qty" type="number" min="1" value="1"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close data-i18n="btnCancel">取消</button>
+      <button class="btn solid" id="saveClientBtn" data-i18n="btnSaveClient">保存客户</button>
+    </div>
+  </div>
+</div>
+
+<!-- Supplier Modal -->
+<div class="modal-bd" id="supplierModal">
+  <div class="modal">
+    <button class="close-x" data-close>&times;</button>
+    <h2 id="supplierModalTitle" data-i18n="supModalNew">添加供应商货物</h2>
+    <div class="sub">Fournisseur & Marchandise</div>
+    <div class="grid-2">
+      <div class="field"><label data-i18n="fCompany">供应商公司 · Company</label><input id="s_company" type="text"></div>
+      <div class="field"><label data-i18n="fContact">供应商联系方式 · Contact</label><input id="s_contact" type="text"></div>
+      <div class="field" style="grid-column:1/-1"><label data-i18n="fProduct">产品名称 · Product</label><input id="s_product" type="text"></div>
+      <div class="field"><label data-i18n="fPcs">产品件数 · Product Pcs</label><input id="s_pcs" type="number" min="0" value="0"></div>
+      <div class="field"><label data-i18n="fPrice">产品单价 · Unit Price</label><input id="s_price" type="number" min="0" step="0.01" value="0"></div>
+      <div class="field" style="grid-column:1/-1">
+        <label data-i18n="fDims">包装尺寸 (cm) · Package Dimensions L × W × H</label>
+        <div class="dim3">
+          <div class="field"><label data-i18n="fL">长 L</label><input id="s_l" type="number" min="0" step="0.1" value="0"></div>
+          <div class="field"><label data-i18n="fW">宽 W</label><input id="s_w" type="number" min="0" step="0.1" value="0"></div>
+          <div class="field"><label data-i18n="fH">高 H</label><input id="s_h" type="number" min="0" step="0.1" value="0"></div>
+        </div>
+      </div>
+      <div class="field"><label data-i18n="fCartons">包装件数 · Cartons</label><input id="s_cartons" type="number" min="0" value="0"></div>
+      <div class="field"><label data-i18n="fWeight">单件重量 (kg) · Weight / Carton</label><input id="s_weight" type="number" min="0" step="0.1" value="0"></div>
+      <div class="field" style="grid-column:1/-1">
+        <label data-i18n="fPhoto">产品图片 · Product Photo</label>
+        <input id="s_image" type="file" accept="image/*">
+        <div id="s_imagePreview" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close data-i18n="btnCancel">取消</button>
+      <button class="btn solid" id="saveSupplierBtn" data-i18n="btnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================= i18n ================= */
+const I18N = {
+  zh: {
+    pageTitle:'MAISON CARGO — 整柜集货系统',
+    brandTag:'Manifeste · Consolidation · Excellence',
+    systemName:'整柜集货系统',
+    clientsTitle:'客户档案 <small>Client Directory</small>',
+    clientsSub:'Client Directory · 客户档案',
+    btnNewClient:'新建客户', btnBackup:'备份', btnRestore:'恢复',
+    btnEditClient:'编辑资料',
+    totSuppliers:'供应商总数', totPackages:'总包装件数', totVolume:'CBM · 总体积', totWeight:'KG · 总重量',
+    suppliersTitle:'供应商明细 <small>Suppliers & Goods</small>',
+    suppliersSub:'Suppliers & Goods · 供应商明细',
+    btnAddSupplier:'添加供应商货物', btnImportExcel:'导入 Excel',
+    loadingTitle:'3D 装柜 <small>物理堆叠模拟</small>',
+    loadingSub:'物理堆叠模拟 · 高保真装柜',
+    btnRepack:'重新装柜', btnExportExcel:'导出 Excel',
+    vizTag:'车头起点 · 重货垫底 · 逐层堆叠',
+    legendTitle:'重量色阶',
+    legendLight:'轻', legendHeavy:'重',
+    ciDim:'尺寸 (cm)', ciWeight:'单件重量', ciPos:'位置 XYZ', ciSupport:'底面支撑', ciSeq:'装载顺序',
+    playbackTitle:'装柜动作拆解 <small>装载顺序回放</small>',
+    playbackSub:'逐步演示装载过程',
+    utilLabel:'空间利用率',
+    emptyClient:'请先创建或选择一位客户',
+    footTag:'整柜集货服务',
+    clientModalNew:'新建客户', clientModalEdit:'编辑客户',
+    fClientName:'客户名称', fPhone:'联系电话', fAddress:'收货地址', fNotes:'收货信息',
+    fContainer:'柜型', fQty:'柜量',
+    btnCancel:'取消', btnSaveClient:'保存客户', btnSave:'保存',
+    supModalNew:'添加供应商货物', supModalEdit:'编辑供应商货物',
+    fCompany:'供应商公司', fContact:'联系方式', fProduct:'产品名称',
+    fPcs:'产品件数', fPrice:'产品单价',
+    fDims:'包装尺寸 (cm) — 长 × 宽 × 高', fL:'长 L', fW:'宽 W', fH:'高 H',
+    fCartons:'包装件数', fWeight:'单件重量 (kg)', fPhoto:'产品图片',
+    tstClientSaved:'客户已保存', tstSupSaved:'供应商货物已保存',
+    tstBackupSaved:'备份已保存', tstRestored:'恢复成功',
+    tstExported:'Excel 已导出', tstImported:'导入成功',
+    tstLoaded:(a,b)=>`已装载 ${a} / ${b} 件`,
+    pbStep:(i,n,name)=>`第 ${i}/${n} 件 · ${name}`,
+    supEmpty:'暂无供应商货物明细',
+    clientEmpty:'暂无客户档案 · 点击右上「新建客户」',
+    confirmDelClient:'删除该客户及全部供应商资料？',
+    confirmDelSup:'删除该供应商货物？',
+    alertName:'请输入客户名称',
+    alertProduct:'请输入产品名称',
+    alertNoClient:'请选择客户',
+    alertBadBackup:'无效备份',
+    alertParseFail:'解析失败',
+    dossierN:'档案编号',
+    labelPhone:'电话', labelAddress:'收货地址', labelNotes:'收货信息', labelContainer:'柜型',
+    metricPcs:'产品件数', metricPrice:'单价', metricValue:'货值', metricPack:'包装',
+    metricCartons:'包装件数', metricUnitW:'单件重', metricVol:'体积', metricW:'重量',
+    btnEdit:'编辑', btnDelete:'删除'
+  },
+  en: {
+    pageTitle:'MAISON CARGO — Full Container Consolidation',
+    brandTag:'Manifeste · Consolidation · Excellence',
+    systemName:'Full Container Consolidation',
+    clientsTitle:'Clients <small>Client Directory</small>',
+    clientsSub:'Client Directory',
+    btnNewClient:'New Client', btnBackup:'Backup', btnRestore:'Restore',
+    btnEditClient:'Edit Profile',
+    totSuppliers:'Suppliers', totPackages:'Total Cartons', totVolume:'CBM · Volume', totWeight:'KG · Weight',
+    suppliersTitle:'Suppliers <small>Suppliers & Goods</small>',
+    suppliersSub:'Suppliers & Goods',
+    btnAddSupplier:'Add Supplier Goods', btnImportExcel:'Import Excel',
+    loadingTitle:'3D Loading <small>Physical Stacking</small>',
+    loadingSub:'Physical Stacking Simulation',
+    btnRepack:'Re-pack', btnExportExcel:'Export Excel',
+    vizTag:'From cab · Heavy at bottom · Layer by layer',
+    legendTitle:'Weight color',
+    legendLight:'Light', legendHeavy:'Heavy',
+    ciDim:'Dimensions (cm)', ciWeight:'Unit weight', ciPos:'Position XYZ', ciSupport:'Bottom support', ciSeq:'Load order',
+    playbackTitle:'Loading Sequence <small>Playback</small>',
+    playbackSub:'Step-by-step loading',
+    utilLabel:'Fill rate',
+    emptyClient:'Please create or select a client first',
+    footTag:'Full Container Consolidation',
+    clientModalNew:'New Client', clientModalEdit:'Edit Client',
+    fClientName:'Client Name', fPhone:'Phone', fAddress:'Delivery Address', fNotes:'Consignee / Notes',
+    fContainer:'Container Type', fQty:'Container Qty',
+    btnCancel:'Cancel', btnSaveClient:'Save Client', btnSave:'Save',
+    supModalNew:'Add Supplier Goods', supModalEdit:'Edit Supplier Goods',
+    fCompany:'Company', fContact:'Contact', fProduct:'Product Name',
+    fPcs:'Product Pcs', fPrice:'Unit Price',
+    fDims:'Package Dimensions (cm) — L × W × H', fL:'L', fW:'W', fH:'H',
+    fCartons:'Cartons', fWeight:'Weight / Carton (kg)', fPhoto:'Product Photo',
+    tstClientSaved:'Client saved', tstSupSaved:'Supplier goods saved',
+    tstBackupSaved:'Backup saved', tstRestored:'Restored',
+    tstExported:'Excel exported', tstImported:'Import complete',
+    tstLoaded:(a,b)=>`Loaded ${a} / ${b} cartons`,
+    pbStep:(i,n,name)=>`Step ${i}/${n} · ${name}`,
+    supEmpty:'No supplier goods yet',
+    clientEmpty:'No clients yet · click "New Client"',
+    confirmDelClient:'Delete this client and all supplier records?',
+    confirmDelSup:'Delete this supplier record?',
+    alertName:'Please enter client name',
+    alertProduct:'Please enter product name',
+    alertNoClient:'Please select a client',
+    alertBadBackup:'Invalid backup',
+    alertParseFail:'Parse failed',
+    dossierN:'Dossier N°',
+    labelPhone:'Phone', labelAddress:'Address', labelNotes:'Notes', labelContainer:'Container',
+    metricPcs:'Pcs', metricPrice:'Unit price', metricValue:'Value', metricPack:'Package',
+    metricCartons:'Cartons', metricUnitW:'Unit wt.', metricVol:'Volume', metricW:'Weight',
+    btnEdit:'Edit', btnDelete:'Delete'
+  }
+};
+let LANG = localStorage.getItem('mc_lang') || 'zh';
+const t = k => (I18N[LANG][k] ?? I18N.zh[k] ?? k);
+
+function applyI18n(){
+  document.documentElement.lang = LANG==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    const v = I18N[LANG][k]; if(v==null) return;
+    if(el.tagName==='TITLE') document.title = v;
+    else el.innerHTML = v;
+  });
+  document.querySelectorAll('.lang-toggle button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.lang===LANG);
+  });
+  // re-render dynamic
+  renderAll();
+}
+document.querySelectorAll('.lang-toggle button').forEach(b=>{
+  b.addEventListener('click',()=>{ LANG = b.dataset.lang; localStorage.setItem('mc_lang',LANG); applyI18n(); });
+});
+
+/* ================= state ================= */
+const CONTAINERS = {
+  '20GP': { name:'20GP', length:589, width:235, height:239, maxCBM:28 },
+  '40GP': { name:'40GP', length:1203, width:235, height:239, maxCBM:48 },
+  '40HQ': { name:'40HQ', length:1203, width:235, height:269, maxCBM:68 }
+};
+const STATE_KEY = 'maison_cargo_v2';
+let state = { clients: [], currentClientId: null };
+try{ const s = localStorage.getItem(STATE_KEY); if(s) state = JSON.parse(s); }catch(e){}
+function saveState(){ localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
+
+const $ = id => document.getElementById(id);
+function esc(s){ return (s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const el=document.createElement('div'); el.className='toast'; el.innerText=msg; document.body.appendChild(el); setTimeout(()=>el.remove(),2400); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtDate(d){ const x=new Date(d); return x.getFullYear()+' · '+String(x.getMonth()+1).padStart(2,'0')+' · '+String(x.getDate()).padStart(2,'0'); }
+$('todayDate').innerText = fmtDate(new Date());
+function currentClient(){ return state.clients.find(c=>c.id===state.currentClientId) || null; }
+
+/* ================= client list ================= */
+function renderClients(){
+  const strip = $('clientStrip');
+  if(!state.clients.length){
+    strip.innerHTML = `<div class="empty" style="flex:1"><div class="e-mark">M · C</div><p>${t('clientEmpty')}</p></div>`;
+    $('clientDetail').style.display='none'; $('noClientBlock').style.display='block';
+    return;
+  }
+  strip.innerHTML = state.clients.map(c=>{
+    const active = c.id===state.currentClientId?'active':'';
+    return `<div class="client-card ${active}" data-id="${c.id}">
+      <div class="cc-tag">${esc(c.container||'40HQ')} × ${c.containerQty||1}</div>
+      <div class="cc-name">${esc(c.name||'—')}</div>
+      <div class="cc-meta">
+        <i class="fas fa-phone" style="opacity:.5"></i> ${esc(c.phone||'—')}<br>
+        <i class="fas fa-map-marker-alt" style="opacity:.5"></i> ${esc((c.address||'—').slice(0,40))}
+      </div>
+      <button class="cc-del" data-del="${c.id}"><i class="fas fa-times"></i></button>
+    </div>`;
+  }).join('');
+  strip.querySelectorAll('.client-card').forEach(el=>{
+    el.addEventListener('click', e=>{
+      if(e.target.closest('[data-del]')) return;
+      state.currentClientId = el.dataset.id; saveState(); renderAll();
+    });
+  });
+  strip.querySelectorAll('[data-del]').forEach(el=>{
+    el.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(!confirm(t('confirmDelClient'))) return;
+      state.clients = state.clients.filter(c=>c.id!==el.dataset.del);
+      if(state.currentClientId===el.dataset.del) state.currentClientId = state.clients[0]?.id||null;
+      saveState(); renderAll();
+    });
+  });
+}
+
+function renderClientDetail(){
+  const c = currentClient();
+  if(!c){ $('clientDetail').style.display='none'; $('noClientBlock').style.display='block'; return; }
+  $('clientDetail').style.display='block';
+  $('noClientBlock').style.display='none';
+  $('clientName').innerText = c.name || '—';
+  $('clientEyebrow').innerText = '— '+t('dossierN')+' '+c.id.slice(-6).toUpperCase()+' —';
+  $('clientInfoGrid').innerHTML = `
+    ${infoCell(t('labelPhone'), c.phone)}
+    ${infoCell(t('labelContainer'), (c.container||'40HQ')+' × '+(c.containerQty||1))}
+    ${infoCell(t('labelAddress'), c.address, 2)}
+    ${infoCell(t('labelNotes'), c.notes, 4)}
+  `;
+  $('containerSelect').value = c.container || '40HQ';
+  renderSuppliers();
+  renderTotals();
+}
+function infoCell(k,v,span){
+  return `<div class="field" ${span?'style="grid-column:span '+span+'"':''}>
+    <label>${k}</label>
+    <div style="padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);min-height:24px;white-space:pre-wrap">${esc(v||'—')}</div>
+  </div>`;
+}
+
+/* ================= suppliers ================= */
+function calcSup(s){
+  const vol = (s.l*s.w*s.h/1000000) * (s.cartons||0);
+  const wgt = (s.weight||0) * (s.cartons||0);
+  const total = (s.price||0) * (s.pcs||0);
+  return { vol, wgt, total };
+}
+function renderSuppliers(){
+  const c = currentClient(); if(!c) return;
+  const list = $('supplierList');
+  if(!c.suppliers?.length){
+    list.innerHTML = `<div class="empty"><div class="e-mark">·</div><p>${t('supEmpty')}</p></div>`;
+    return;
+  }
+  list.innerHTML = c.suppliers.map((s,i)=>{
+    const {vol,wgt,total} = calcSup(s);
+    return `<div class="supplier-row">
+      <div class="sup-thumb">${s.image?`<img src="${s.image}">`:`<i class="fas fa-box"></i>`}</div>
+      <div class="sup-body">
+        <h4>${esc(s.product||'—')}</h4>
+        <div class="sm-line"><i class="fas fa-industry" style="opacity:.5"></i> ${esc(s.company||'—')} &nbsp;·&nbsp; <i class="fas fa-address-card" style="opacity:.5"></i> ${esc(s.contact||'—')}</div>
+        <div class="metrics">
+          <span>${t('metricPcs')}<b>${s.pcs||0}</b></span>
+          <span>${t('metricPrice')}<b>¥${(s.price||0).toFixed(2)}</b></span>
+          <span>${t('metricValue')}<b>¥${total.toFixed(2)}</b></span>
+          <span>${t('metricPack')}<b>${s.l}×${s.w}×${s.h}cm</b></span>
+          <span>${t('metricCartons')}<b>${s.cartons||0}</b></span>
+          <span>${t('metricUnitW')}<b>${s.weight||0}kg</b></span>
+          <span>${t('metricVol')}<b>${vol.toFixed(3)} CBM</b></span>
+          <span>${t('metricW')}<b>${wgt.toFixed(1)} kg</b></span>
+        </div>
+      </div>
+      <div class="sup-actions">
+        <button class="btn ghost sm" data-edit="${i}"><i class="fas fa-pen"></i> ${t('btnEdit')}</button>
+        <button class="btn danger sm" data-delsup="${i}"><i class="fas fa-trash"></i> ${t('btnDelete')}</button>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openSupplierModal(parseInt(b.dataset.edit))));
+  list.querySelectorAll('[data-delsup]').forEach(b=>b.addEventListener('click',()=>{
+    if(!confirm(t('confirmDelSup'))) return;
+    const c=currentClient(); c.suppliers.splice(parseInt(b.dataset.delsup),1);
+    saveState(); renderSuppliers(); renderTotals(); refresh3D();
+  }));
+}
+
+function renderTotals(){
+  const c = currentClient(); if(!c) return;
+  const sups = c.suppliers||[];
+  let pkg=0,vol=0,wgt=0;
+  sups.forEach(s=>{ const r=calcSup(s); pkg+=(s.cartons||0); vol+=r.vol; wgt+=r.wgt; });
+  $('tSuppliers').innerText = sups.length;
+  $('tPackages').innerText = pkg;
+  $('tVolume').innerText = vol.toFixed(2);
+  $('tWeight').innerText = wgt.toFixed(1);
+  const spec = CONTAINERS[c.container||'40HQ'];
+  const totalCap = spec.maxCBM * (c.containerQty||1);
+  const util = Math.min(100, totalCap>0? (vol/totalCap*100):0);
+  $('utilFill').style.width = util+'%';
+  $('utilTxt').innerText = util.toFixed(1)+'%';
+  $('infoType').innerText = spec.name;
+  $('infoMax').innerText = spec.maxCBM;
+  $('infoUsed').innerText = vol.toFixed(2);
+  $('infoUtil').innerText = util.toFixed(1)+'%';
+}
+
+/* ================= modals ================= */
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.modal-bd').forEach(m=>m.classList.remove('open'));
+}));
+
+let editingClientId = null;
+$('newClientBtn').addEventListener('click',()=>openClientModal());
+$('editClientBtn').addEventListener('click',()=>{ const c=currentClient(); if(c) openClientModal(c.id); });
+function openClientModal(id){
+  editingClientId = id||null;
+  $('clientModalTitle').innerText = id?t('clientModalEdit'):t('clientModalNew');
+  const c = id? state.clients.find(x=>x.id===id) : {};
+  $('c_name').value = c.name||''; $('c_phone').value = c.phone||'';
+  $('c_address').value = c.address||''; $('c_notes').value = c.notes||'';
+  $('c_container').value = c.container||'40HQ'; $('c_qty').value = c.containerQty||1;
+  $('clientModal').classList.add('open');
+}
+$('saveClientBtn').addEventListener('click',()=>{
+  const name = $('c_name').value.trim();
+  if(!name){ alert(t('alertName')); return; }
+  const data = { name, phone:$('c_phone').value.trim(), address:$('c_address').value.trim(),
+    notes:$('c_notes').value.trim(), container:$('c_container').value,
+    containerQty: parseInt($('c_qty').value)||1 };
+  if(editingClientId){ Object.assign(state.clients.find(c=>c.id===editingClientId), data); }
+  else { const nc = { id:uid(), createdAt:Date.now(), suppliers:[], ...data };
+    state.clients.push(nc); state.currentClientId = nc.id; }
+  saveState(); $('clientModal').classList.remove('open'); renderAll();
+  toast(t('tstClientSaved'));
+});
+
+let editingSupIdx = null;
+let pendingImage = '';
+$('newSupplierBtn').addEventListener('click',()=>openSupplierModal());
+function openSupplierModal(idx){
+  editingSupIdx = (idx??null); pendingImage = '';
+  $('supplierModalTitle').innerText = idx!=null?t('supModalEdit'):t('supModalNew');
+  const c = currentClient();
+  const s = (idx!=null)? c.suppliers[idx] : {};
+  ['company','contact','product'].forEach(k=>$('s_'+k).value = s[k]||'');
+  ['pcs','price','l','w','h','cartons','weight'].forEach(k=>$('s_'+k).value = s[k]??0);
+  pendingImage = s.image||'';
+  $('s_imagePreview').innerHTML = pendingImage?`<img src="${pendingImage}" style="max-width:120px;max-height:120px;border:1px solid var(--line)">`:'';
+  $('s_image').value=''; $('supplierModal').classList.add('open');
+}
+$('s_image').addEventListener('change',e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const cnv = document.createElement('canvas');
+      const max = 400; let w=img.width,h=img.height;
+      if(w>h && w>max){ h=h*max/w; w=max; } else if(h>max){ w=w*max/h; h=max; }
+      cnv.width=w; cnv.height=h; cnv.getContext('2d').drawImage(img,0,0,w,h);
+      pendingImage = cnv.toDataURL('image/jpeg',0.75);
+      $('s_imagePreview').innerHTML = `<img src="${pendingImage}" style="max-width:120px;max-height:120px;border:1px solid var(--line)">`;
+    };
+    img.src = ev.target.result;
+  };
+  rd.readAsDataURL(f);
+});
+$('saveSupplierBtn').addEventListener('click',()=>{
+  const c = currentClient(); if(!c) return;
+  const s = {
+    company: $('s_company').value.trim(), contact: $('s_contact').value.trim(),
+    product: $('s_product').value.trim(),
+    pcs: parseFloat($('s_pcs').value)||0, price: parseFloat($('s_price').value)||0,
+    l: parseFloat($('s_l').value)||0, w: parseFloat($('s_w').value)||0, h: parseFloat($('s_h').value)||0,
+    cartons: parseInt($('s_cartons').value)||0, weight: parseFloat($('s_weight').value)||0,
+    image: pendingImage
+  };
+  if(!s.product){ alert(t('alertProduct')); return; }
+  c.suppliers = c.suppliers||[];
+  if(editingSupIdx!=null){ c.suppliers[editingSupIdx] = s; }
+  else { c.suppliers.push(s); }
+  saveState(); $('supplierModal').classList.remove('open');
+  renderSuppliers(); renderTotals(); refresh3D();
+  toast(t('tstSupSaved'));
+});
+
+$('containerSelect').addEventListener('change',e=>{
+  const c = currentClient(); if(!c) return;
+  c.container = e.target.value; saveState(); renderTotals(); refresh3D();
+});
+
+$('backupBtn').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `maison_cargo_backup_${Date.now()}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast(t('tstBackupSaved'));
+});
+$('restoreBtn').addEventListener('click',()=>$('restoreFile').click());
+$('restoreFile').addEventListener('change',e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ev=>{
+    try{
+      const d = JSON.parse(ev.target.result);
+      if(d && Array.isArray(d.clients)){ state = d; saveState(); renderAll(); toast(t('tstRestored')); }
+      else alert(t('alertBadBackup'));
+    }catch(err){ alert(t('alertParseFail')); }
+  };
+  rd.readAsText(f);
+});
+
+/* ================= Excel IMPORT — smart parser with unit conversion ================= */
+$('importExcelBtn').addEventListener('click',()=>{
+  const c = currentClient(); if(!c){ alert(t('alertNoClient')); return; }
+  $('importExcelFile').click();
+});
+$('importExcelFile').addEventListener('change',e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ev=>{
+    try{
+      const wb = XLSX.read(ev.target.result,{type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      const parsed = smartParseSheet(rows);
+      if(!parsed.length){ alert(LANG==='zh'?'未识别到有效货物数据':'No valid rows recognized'); return; }
+      const c = currentClient(); c.suppliers = c.suppliers||[];
+      parsed.forEach(s=>c.suppliers.push(s));
+      saveState(); renderSuppliers(); renderTotals(); refresh3D();
+      toast(t('tstImported')+' · '+parsed.length);
+    }catch(err){ console.error(err); alert(t('alertParseFail')); }
+    $('importExcelFile').value='';
+  };
+  rd.readAsArrayBuffer(f);
+});
+
+// fuzzy column matcher + unit inference
+function smartParseSheet(rows){
+  if(!rows.length) return [];
+  // find header row (row with most string cells among first 5)
+  let headerRow = 0, bestScore = -1;
+  for(let i=0;i<Math.min(6,rows.length);i++){
+    const s = rows[i].filter(x=>typeof x==='string' && x.trim().length>0).length;
+    if(s>bestScore){ bestScore=s; headerRow=i; }
+  }
+  const headers = rows[headerRow].map(h=>String(h||'').trim());
+  const lc = headers.map(h=>h.toLowerCase());
+
+  // patterns
+  const P = {
+    product:  [/产品名?称?/,/品名/,/name/,/description/,/item/,/goods/,/物品/],
+    company:  [/供应商/,/公司/,/工厂/,/company/,/supplier/,/factory/,/vendor/],
+    contact:  [/联系/,/电话/,/contact/,/phone/,/tel/],
+    pcs:      [/件数/,/数量/,/qty/,/quantity/,/pcs\b/,/pieces/],
+    price:    [/单价/,/price/,/unit\s*price/,/单价/,/售价/],
+    l:        [/^\s*l\b/i,/长/,/length/,/外箱长/,/箱长/,/l\s*[\(（]/i],
+    w:        [/^\s*w\b/i,/宽/,/width/,/外箱宽/,/箱宽/,/w\s*[\(（]/i],
+    h:        [/^\s*h\b/i,/高/,/height/,/外箱高/,/箱高/,/h\s*[\(（]/i],
+    cartons:  [/箱数/,/包装件数/,/外箱数/,/carton/,/ctn/,/boxes?/,/总箱/],
+    weight:   [/单件重/,/单箱重/,/毛重/,/净重/,/重量/,/weight/,/gw\b/,/nw\b/,/kg\/?ctn/i]
+  };
+  function findCol(keys){
+    for(const kw of keys){
+      const idx = lc.findIndex(h=>kw.test(h));
+      if(idx>=0) return idx;
+    }
+    return -1;
+  }
+  const map = {}; for(const k in P) map[k] = findCol(P[k]);
+
+  // detect unit for each L/W/H column separately by looking at header text
+  function unitFor(colIdx){
+    if(colIdx<0) return 1;
+    const h = headers[colIdx].toLowerCase();
+    if(/mm|毫米/.test(h)) return 0.1;      // mm -> cm
+    if(/\bm\b|米(?!li)|meter/.test(h) && !/mm/.test(h) && !/cm/.test(h)) return 100; // m -> cm
+    if(/cm|厘米|公分/.test(h)) return 1;
+    return null; // unknown → infer later by magnitude
+  }
+  const uL = unitFor(map.l), uW = unitFor(map.w), uH = unitFor(map.h);
+
+  const out = [];
+  for(let r=headerRow+1;r<rows.length;r++){
+    const row = rows[r]; if(!row || row.every(x=>x===''||x==null)) continue;
+    const num = i => { if(i<0) return 0; const v = parseFloat(String(row[i]).replace(/[^\d.\-]/g,'')); return isFinite(v)?v:0; };
+    const str = i => i<0?'':String(row[i]||'').trim();
+    let L = num(map.l), W = num(map.w), H = num(map.h);
+    // apply unit; if unknown, infer per-cell: values > 500 likely mm, <5 likely m
+    function conv(v,u){
+      if(v<=0) return 0;
+      if(u!=null) return v*u;
+      if(v>500) return v*0.1;   // treat as mm
+      if(v<5)   return v*100;   // treat as m
+      return v;
+    }
+    L=conv(L,uL); W=conv(W,uW); H=conv(H,uH);
+    const product = str(map.product);
+    if(!product && L<=0 && W<=0 && H<=0) continue;
+    out.push({
+      product: product || (LANG==='zh'?'未命名货物':'Unnamed'),
+      company: str(map.company), contact: str(map.contact),
+      pcs: num(map.pcs), price: num(map.price),
+      l: +L.toFixed(2), w: +W.toFixed(2), h: +H.toFixed(2),
+      cartons: num(map.cartons)|0 || 1,
+      weight: num(map.weight),
+      image: ''
+    });
+  }
+  return out;
+}
+
+/* ================= Excel EXPORT ================= */
+$('exportExcelBtn').addEventListener('click',()=>{
+  const c = currentClient(); if(!c){ alert(t('alertNoClient')); return; }
+  const wb = XLSX.utils.book_new();
+  const info = [
+    ['MAISON CARGO · '+t('systemName')],[],
+    [t('fClientName'), c.name],[t('fPhone'), c.phone],
+    [t('fAddress'), c.address],[t('fNotes'), c.notes],
+    [t('fContainer'), c.container],[t('fQty'), c.containerQty],[],
+    [LANG==='zh'?'统计汇总':'Summary'],
+    [t('totSuppliers'),t('totPackages'),t('totVolume'),t('totWeight')],
+  ];
+  const sups = c.suppliers||[];
+  let pkg=0,vol=0,wgt=0;
+  sups.forEach(s=>{ const r=calcSup(s); pkg+=(s.cartons||0); vol+=r.vol; wgt+=r.wgt; });
+  info.push([sups.length, pkg, vol.toFixed(2), wgt.toFixed(1)]);
+  const ws1 = XLSX.utils.aoa_to_sheet(info);
+  ws1['!cols'] = [{wch:22},{wch:24},{wch:20},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws1, LANG==='zh'?'客户信息':'Client');
+  const head = ['#',t('fCompany'),t('fContact'),t('fProduct'),t('fPcs'),t('fPrice'),t('metricValue'),
+    'L(cm)','W(cm)','H(cm)',t('fCartons'),t('fWeight'),t('metricVol')+'(CBM)',t('metricW')+'(kg)'];
+  const rows = [head];
+  sups.forEach((s,i)=>{
+    const r = calcSup(s);
+    rows.push([i+1,s.company,s.contact,s.product,s.pcs,s.price,(s.price*s.pcs).toFixed(2),s.l,s.w,s.h,s.cartons,s.weight,r.vol.toFixed(3),r.wgt.toFixed(1)]);
+  });
+  rows.push([]);
+  rows.push([LANG==='zh'?'合计':'Total','','','',sups.reduce((a,s)=>a+(s.pcs||0),0),'',sups.reduce((a,s)=>a+(s.price||0)*(s.pcs||0),0).toFixed(2),'','','',pkg,'',vol.toFixed(3),wgt.toFixed(1)]);
+  const ws2 = XLSX.utils.aoa_to_sheet(rows);
+  ws2['!cols'] = head.map(()=>({wch:18}));
+  XLSX.utils.book_append_sheet(wb, ws2, LANG==='zh'?'供应商明细':'Suppliers');
+  XLSX.writeFile(wb, `MaisonCargo_${(c.name||'client').replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(t('tstExported'));
+});
+
+/* ============================================================
+   3D SCENE — physical stacking, PBR-ish, click, playback
+   ============================================================ */
+let scene,camera,renderer,controls;
+let containerGroup=null, truckGroup=null, cargoGroup=null;
+let allMeshes = [];       // rendered box meshes (in load order)
+let allPlacements = [];   // full data
+let autoRotate = false;
+let selectedMesh = null;
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+/* --------- weight → color (blue → red) --------- */
+function weightColor(ratio){
+  // ratio 0 (lightest) → cold blue; 1 (heaviest) → warm red
+  const hue = (0.62 - 0.62*ratio); // 0.62 (blue) → 0 (red)
+  const c = new THREE.Color(); c.setHSL(hue, 0.55, 0.5);
+  return c;
+}
+
+/* --------- carton texture generator (corrugated + label) --------- */
+const _texCache = new Map();
+function cartonTexture(l,w,h,color,label){
+  const key = `${Math.round(l)}_${Math.round(w)}_${Math.round(h)}_${color.getHexString()}_${label}`;
+  if(_texCache.has(key)) return _texCache.get(key);
+  const cnv = document.createElement('canvas');
+  cnv.width = 512; cnv.height = 512;
+  const ctx = cnv.getContext('2d');
+  // base cardboard tone (slightly darker cardboard blended with weight color)
+  const base = new THREE.Color(0xC69A6B).lerp(color,0.35);
+  ctx.fillStyle = `rgb(${(base.r*255)|0},${(base.g*255)|0},${(base.b*255)|0})`;
+  ctx.fillRect(0,0,512,512);
+  // corrugated stripes
+  ctx.strokeStyle='rgba(90,60,30,0.18)'; ctx.lineWidth=1;
+  for(let y=0;y<512;y+=8){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(512,y); ctx.stroke(); }
+  // subtle noise
+  const img = ctx.getImageData(0,0,512,512);
+  for(let i=0;i<img.data.length;i+=4){
+    const n=(Math.random()-.5)*22;
+    img.data[i]=Math.max(0,Math.min(255,img.data[i]+n));
+    img.data[i+1]=Math.max(0,Math.min(255,img.data[i+1]+n));
+    img.data[i+2]=Math.max(0,Math.min(255,img.data[i+2]+n));
+  }
+  ctx.putImageData(img,0,0);
+  // tape strip
+  ctx.fillStyle='rgba(210,180,120,0.55)'; ctx.fillRect(0,236,512,40);
+  // shipping label
+  ctx.fillStyle='#F8F1DF'; ctx.fillRect(70,110,372,292);
+  ctx.strokeStyle='#4A3524'; ctx.lineWidth=3; ctx.strokeRect(70,110,372,292);
+  ctx.fillStyle='#2A1A0F';
+  ctx.font='bold 34px Inter,Arial,sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('MAISON CARGO', 256, 158);
+  ctx.font='18px Inter,Arial,sans-serif';
+  ctx.fillStyle='#8C6A3E';
+  ctx.fillText('· FRAGILE · KEEP DRY ·', 256, 184);
+  // dimension text — scale font to reflect real size
+  const sizeMag = Math.min(l,w,h);
+  const dimFont = Math.max(28, Math.min(78, sizeMag*1.6));
+  ctx.font=`bold ${dimFont}px "Cormorant Garamond",serif`;
+  ctx.fillStyle='#2A1A0F';
+  ctx.fillText(`${l.toFixed(0)} × ${w.toFixed(0)} × ${h.toFixed(0)}`, 256, 260+dimFont*0.35);
+  ctx.font='16px Inter,Arial,sans-serif';
+  ctx.fillStyle='#8C6A3E';
+  ctx.fillText('cm  ·  L × W × H', 256, 310+dimFont*0.35);
+  // barcode
+  ctx.fillStyle='#2A1A0F';
+  for(let x=100,i=0;x<410;i++){ const w2 = (i*13)%5+1; ctx.fillRect(x,355,w2,32); x+=w2+2; }
+  ctx.font='14px monospace'; ctx.textAlign='center';
+  ctx.fillText(label||'MC-'+Math.random().toString(36).slice(2,9).toUpperCase(), 256, 400);
+
+  const tex = new THREE.CanvasTexture(cnv);
+  tex.anisotropy = 8;
+  _texCache.set(key,tex);
+  return tex;
+}
+
+/* --------- physical stacking algorithm ---------
+   - Sort by weight desc (heavy first), tiebreak by volume desc
+   - Grid scan of floor (heavy first), from truck head (z=0) forward,
+     then across width, then upward layers
+   - "no floating": each box's bottom footprint must be fully supported
+     (either resting on floor y=0, OR on top-surfaces of boxes forming
+     a contiguous plateau covering ≥97% of its footprint at same height)
+--------------------------------------------------- */
+function generatePhysicalPlacements(spec, items){
+  // sort heavy first (bottom of pile)
+  items = items.slice().sort((a,b)=> (b.weight-a.weight) || (b.l*b.w*b.h)-(a.l*a.w*a.h));
+  const L=spec.length, W=spec.width, H=spec.height;
+  const STEP = 5; // cm scan resolution
+  const placed = []; // {x,z,y, l,w,h, top:y+h}
+  // grid of top-heights (heightmap) for fast support check
+  const cols = Math.ceil(W/STEP), rows = Math.ceil(L/STEP);
+  const heightMap = new Float32Array(cols*rows); // 0 initially (floor)
+  const idxOf = (cx,rz) => cx + rz*cols;
+
+  function supportAt(x,z,il,iw){
+    // returns {y, supportedRatio}
+    const cx0 = Math.floor(x/STEP), cx1 = Math.min(cols, Math.ceil((x+iw)/STEP));
+    const rz0 = Math.floor(z/STEP), rz1 = Math.min(rows, Math.ceil((z+il)/STEP));
+    if(cx1<=cx0||rz1<=rz0) return null;
+    let maxH = 0;
+    for(let rz=rz0; rz<rz1; rz++)
+      for(let cx=cx0; cx<cx1; cx++){
+        const h = heightMap[idxOf(cx,rz)];
+        if(h>maxH) maxH = h;
+      }
+    // count cells whose top == maxH (supporting) vs below
+    let sup=0, total=0;
+    for(let rz=rz0; rz<rz1; rz++)
+      for(let cx=cx0; cx<cx1; cx++){
+        total++;
+        if(Math.abs(heightMap[idxOf(cx,rz)] - maxH) < 0.01) sup++;
+      }
+    return { y:maxH, ratio: total? sup/total : 0 };
+  }
+  function commit(x,z,il,iw,top){
+    const cx0 = Math.floor(x/STEP), cx1 = Math.min(cols, Math.ceil((x+iw)/STEP));
+    const rz0 = Math.floor(z/STEP), rz1 = Math.min(rows, Math.ceil((z+il)/STEP));
+    for(let rz=rz0; rz<rz1; rz++)
+      for(let cx=cx0; cx<cx1; cx++)
+        heightMap[idxOf(cx,rz)] = top;
+  }
+
+  const out = [];
+  for(let idx=0; idx<items.length; idx++){
+    const it = items[idx];
+    // choose orientation: try (l,w) and (w,l), keep taller stability first (larger footprint down)
+    const orients = [{a:it.l,b:it.w},{a:it.w,b:it.l}]
+      .filter(o=>o.a<=L && o.b<=W && it.h<=H);
+    if(!orients.length) continue;
+
+    let best = null;
+    for(const o of orients){
+      const il=o.a, iw=o.b;
+      // scan z (front to back = truck head first), then x
+      for(let z=0; z<=L-il+0.01; z+=STEP){
+        for(let x=0; x<=W-iw+0.01; x+=STEP){
+          const sup = supportAt(x,z,il,iw);
+          if(!sup) continue;
+          if(sup.y + it.h > H+0.01) continue;
+          // require ≥ 97% support (no floating)
+          const needRatio = sup.y===0 ? 1.0 : 0.97;
+          if(sup.ratio < needRatio) continue;
+          // score: prefer lower y, then closer to truck head (z small), then closer to left (x small)
+          const score = sup.y*10000 + z*10 + x;
+          if(!best || score < best.score){
+            best = { score, x, z, y:sup.y, il, iw, sup:sup.ratio };
+          }
+        }
+      }
+    }
+    if(!best) continue;
+    commit(best.x, best.z, best.il, best.iw, best.y+it.h);
+    out.push({
+      supplierIdx: it.supplierIdx,
+      productName: it.productName,
+      seq: out.length+1,
+      l: best.il, w: best.iw, h: it.h,
+      weight: it.weight,
+      weightRatio: it.weightRatio,
+      posX: best.x + best.iw/2 - W/2,
+      posY: best.y + it.h/2,
+      posZ: best.z + best.il/2 - L/2,
+      rawX: best.x, rawY: best.y, rawZ: best.z,
+      support: best.sup
+    });
+  }
+  return out;
+}
+
+/* --------- init three ---------- */
+function initThree(){
+  if(scene) return;
+  const div = $('threeCanvas');
+  const w0 = Math.max(div.clientWidth||0, 800);
+  const h0 = Math.max(div.clientHeight||0, 620);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0B0F17);
+  scene.fog = new THREE.FogExp2(0x0B0F17, 0.00016);
+
+  camera = new THREE.PerspectiveCamera(42, w0/h0, 1, 8000);
+  camera.position.set(950,650,1400);
+
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(w0,h0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  div.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.06;
+  controls.target.set(0,180,0);
+
+  // lighting
+  scene.add(new THREE.AmbientLight(0x334455, 0.6));
+  const hemi = new THREE.HemisphereLight(0x88AAFF, 0x2A1A0F, 0.35); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xFFE4B8, 1.2);
+  key.position.set(700,1200,600);
+  key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048);
+  key.shadow.camera.left=-1200; key.shadow.camera.right=1200;
+  key.shadow.camera.top=1200; key.shadow.camera.bottom=-1200;
+  key.shadow.camera.near=100; key.shadow.camera.far=3000;
+  key.shadow.bias=-0.0005;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6AA8FF, 0.4);
+  rim.position.set(-600,400,-800); scene.add(rim);
+
+  // ground
+  const gmat = new THREE.MeshStandardMaterial({color:0x151A24, roughness:0.9, metalness:0.05});
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000,6000), gmat);
+  ground.rotation.x = -Math.PI/2; ground.position.y = -1; ground.receiveShadow=true;
+  scene.add(ground);
+  const grid = new THREE.GridHelper(2800,42,0x7A6547,0x3B2E20);
+  grid.position.y = -0.5; scene.add(grid);
+
+  // click
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+
+  refresh3D();
+
+  (function animate(){
+    requestAnimationFrame(animate);
+    controls.autoRotate = autoRotate;
+    controls.update();
+    renderer.render(scene,camera);
+  })();
+  const resize = ()=>{
+    const w=div.clientWidth, h=div.clientHeight; if(w<=0||h<=0) return;
+    camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+  };
+  window.addEventListener('resize', resize);
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(resize).observe(div);
+  requestAnimationFrame(resize);
+}
+
+function onPointerDown(ev){
+  if(!cargoGroup || !allMeshes.length) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((ev.clientX-rect.left)/rect.width)*2-1;
+  mouse.y = -((ev.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits = raycaster.intersectObjects(allMeshes,false);
+  if(hits.length){
+    const m = hits[0].object;
+    selectCargo(m);
+  } else {
+    hideCargoInfo();
+  }
+}
+function selectCargo(mesh){
+  if(selectedMesh && selectedMesh!==mesh){
+    selectedMesh.material.emissiveIntensity = selectedMesh.userData.baseEmissive||0;
+  }
+  selectedMesh = mesh;
+  mesh.userData.baseEmissive = mesh.userData.baseEmissive ?? mesh.material.emissiveIntensity;
+  mesh.material.emissiveIntensity = 0.9;
+  const p = mesh.userData.p;
+  $('ciTitle').innerText = p.productName + ' · #' + p.seq;
+  $('ciDim').innerText = `${p.l.toFixed(1)} × ${p.w.toFixed(1)} × ${p.h.toFixed(1)}`;
+  $('ciWeight').innerText = p.weight.toFixed(1)+' kg';
+  $('ciPos').innerText = `X${p.rawX.toFixed(0)}  Y${p.rawY.toFixed(0)}  Z${p.rawZ.toFixed(0)}`;
+  $('ciSupport').innerText = (p.support*100).toFixed(1)+'%';
+  $('ciSeq').innerText = `#${p.seq}`;
+  $('cargoInfo').classList.add('open');
+}
+function hideCargoInfo(){
+  if(selectedMesh){ selectedMesh.material.emissiveIntensity = selectedMesh.userData.baseEmissive||0; selectedMesh=null; }
+  $('cargoInfo').classList.remove('open');
+}
+$('cargoInfoClose').addEventListener('click', hideCargoInfo);
+
+/* --------- camera controls --------- */
+$('rotateBtn').onclick = ()=>{ autoRotate = !autoRotate; };
+$('zoomInBtn').onclick = ()=>{ camera.position.multiplyScalar(0.92); };
+$('zoomOutBtn').onclick = ()=>{ camera.position.multiplyScalar(1.08); };
+$('resetCamBtn').onclick = ()=>{ camera.position.set(950,650,1400); controls.target.set(0,180,0); autoRotate=false; };
+$('refresh3DBtn').onclick = ()=>refresh3D();
+
+/* --------- build container + truck --------- */
+function buildContainer(spec){
+  const g = new THREE.Group();
+  const box = new THREE.BoxGeometry(spec.width,spec.height,spec.length);
+  const mat = new THREE.MeshStandardMaterial({
+    color:0x88B8FF, transparent:true, opacity:0.05,
+    roughness:0.4, metalness:0.2, side:THREE.DoubleSide,
+    depthWrite:false
+  });
+  g.add(new THREE.Mesh(box,mat));
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box),
+    new THREE.LineBasicMaterial({color:0xE6D3A3}));
+  g.add(edges);
+  // interior floor for shadow catch
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(spec.width, spec.length),
+    new THREE.MeshStandardMaterial({color:0x1F2A3A, roughness:0.85})
+  );
+  floor.rotation.x = -Math.PI/2;
+  floor.position.y = -spec.height/2 + 0.5;
+  floor.receiveShadow = true;
+  g.add(floor);
+  g.position.set(0,spec.height/2,0);
+  return g;
+}
+function buildTruck(spec){
+  const g = new THREE.Group();
+  const tmat = new THREE.MeshStandardMaterial({color:0x1A2432, roughness:0.5, metalness:0.4});
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(spec.width*0.85,230,190),tmat);
+  cab.position.set(0,115,-spec.length/2-100); cab.castShadow=true;
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(spec.width*0.72,140,150),tmat);
+  hood.position.set(0,80,-spec.length/2-190); hood.castShadow=true;
+  const winMat = new THREE.MeshStandardMaterial({color:0x88DDFF,roughness:0.2,metalness:0.6,transparent:true,opacity:0.55});
+  const win = new THREE.Mesh(new THREE.BoxGeometry(spec.width*0.7,110,10),winMat);
+  win.position.set(0,175,-spec.length/2-5); g.add(win);
+  g.add(cab,hood);
+  const wmat = new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:0.9});
+  const wg = new THREE.CylinderGeometry(34,34,30,20);
+  const positions = [
+    [-spec.width/2+55,34,-spec.length/2-130],[spec.width/2-55,34,-spec.length/2-130],
+    [-spec.width/2+55,34,-spec.length/2-30],[spec.width/2-55,34,-spec.length/2-30]
+  ];
+  positions.forEach(p=>{
+    const wl = new THREE.Mesh(wg,wmat); wl.rotation.z=Math.PI/2; wl.position.set(...p);
+    wl.castShadow=true; g.add(wl);
+  });
+  return g;
+}
+
+/* --------- refresh 3D --------- */
+function refresh3D(){
+  if(!scene) return;
+  const c = currentClient();
+  if(containerGroup){ scene.remove(containerGroup); containerGroup=null; }
+  if(truckGroup){ scene.remove(truckGroup); truckGroup=null; }
+  if(cargoGroup){ scene.remove(cargoGroup); cargoGroup=null; }
+  allMeshes = []; allPlacements = []; selectedMesh=null; hideCargoInfo();
+  updatePlaybackUI();
+  if(!c) return;
+  const spec = CONTAINERS[c.container||'40HQ'];
+  containerGroup = buildContainer(spec); scene.add(containerGroup);
+  truckGroup = buildTruck(spec); scene.add(truckGroup);
+  cargoGroup = new THREE.Group(); scene.add(cargoGroup);
+
+  // expand cartons; carry supplierIdx & product name & weight
+  const items = [];
+  const sups = c.suppliers||[];
+  const weights = sups.filter(s=>s.weight>0).map(s=>s.weight);
+  const wMin = weights.length? Math.min(...weights):0;
+  const wMax = weights.length? Math.max(...weights):1;
+  sups.forEach((s,si)=>{
+    if(!s.l||!s.w||!s.h||!s.cartons) return;
+    const ratio = wMax===wMin? 0.5 : (s.weight-wMin)/(wMax-wMin);
+    for(let i=0;i<s.cartons;i++){
+      items.push({
+        l:s.l,w:s.w,h:s.h, weight:s.weight||0, weightRatio:ratio,
+        supplierIdx:si, productName:s.product||'—'
+      });
+    }
+  });
+
+  const placements = generatePhysicalPlacements(spec, items);
+  allPlacements = placements;
+
+  // build meshes and hide (playback will reveal)
+  placements.forEach(p=>{
+    const col = weightColor(p.weightRatio);
+    const tex = cartonTexture(p.l,p.w,p.h,col, 'MC-'+String(p.seq).padStart(4,'0'));
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.75,
+      metalness: 0.02,
+      emissive: col.clone().multiplyScalar(0.12),
+      emissiveIntensity: 0.15
+    });
+    const g = new THREE.BoxGeometry(p.w,p.h,p.l);
+    const mesh = new THREE.Mesh(g,mat);
+    mesh.position.set(p.posX, p.posY - spec.height/2 + spec.height/2, p.posZ);
+    // container is offset by height/2; boxes use world coords where y=posY sits above ground
+    mesh.position.set(p.posX, p.posY, p.posZ);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g),
+      new THREE.LineBasicMaterial({color:0x1A140C, opacity:0.6, transparent:true}));
+    mesh.add(edges);
+    mesh.userData.p = p;
+    mesh.visible = false; // playback reveals
+    cargoGroup.add(mesh);
+    allMeshes.push(mesh);
+  });
+
+  renderTotals();
+  // default: show all instantly
+  showAll();
+  updatePlaybackUI();
+  if(items.length) toast(t('tstLoaded')(placements.length, items.length));
+}
+
+/* ================= playback ================= */
+let pbIndex = 0;      // number of visible meshes
+let pbPlaying = false;
+let pbTimer = null;
+
+function showAll(){
+  pbIndex = allMeshes.length;
+  allMeshes.forEach(m=>m.visible=true);
+  updatePlaybackUI();
+}
+function showUpTo(n){
+  n = Math.max(0, Math.min(allMeshes.length, n));
+  pbIndex = n;
+  allMeshes.forEach((m,i)=> m.visible = i<n );
+  // brief pop animation on the newest one
+  if(n>0){
+    const m = allMeshes[n-1];
+    m.scale.set(1.15,1.15,1.15);
+    const start = performance.now();
+    (function anim(){
+      const t = Math.min(1,(performance.now()-start)/240);
+      const s = 1.15 + (1-1.15)*t;
+      m.scale.set(s,s,s);
+      if(t<1) requestAnimationFrame(anim);
+    })();
+  }
+  updatePlaybackUI();
+}
+function updatePlaybackUI(){
+  const total = allMeshes.length;
+  const pct = total? (pbIndex/total*100):0;
+  $('pbFill').style.width = pct+'%';
+  $('pbThumb').style.left = pct+'%';
+  if(!total){ $('pbCaption').innerText = '—'; return; }
+  if(pbIndex===0){ $('pbCaption').innerText = LANG==='zh'?'待装载 · 点击 ▶ 开始':'Ready · click ▶ to start'; return; }
+  const p = allPlacements[pbIndex-1];
+  $('pbCaption').innerHTML = t('pbStep')(pbIndex,total,`<b>${esc(p.productName)}</b> · ${p.l.toFixed(0)}×${p.w.toFixed(0)}×${p.h.toFixed(0)}cm · ${p.weight.toFixed(1)}kg`);
+}
+function pbStep(dir=1){
+  const total = allMeshes.length;
+  const next = Math.max(0, Math.min(total, pbIndex+dir));
+  showUpTo(next);
+}
+function pbPlay(){
+  if(!allMeshes.length) return;
+  if(pbIndex>=allMeshes.length) showUpTo(0);
+  pbPlaying = true; $('pbPlay').innerHTML='<i class="fas fa-pause"></i>';
+  const speed = parseFloat($('pbSpeed').value)||2;
+  const interval = 700/speed;
+  clearInterval(pbTimer);
+  pbTimer = setInterval(()=>{
+    if(pbIndex>=allMeshes.length){ pbStop(); return; }
+    showUpTo(pbIndex+1);
+  }, interval);
+}
+function pbStop(){
+  pbPlaying=false; clearInterval(pbTimer); pbTimer=null;
+  $('pbPlay').innerHTML='<i class="fas fa-play"></i>';
+}
+$('pbPlay').addEventListener('click',()=>{ pbPlaying?pbStop():pbPlay(); });
+$('pbFirst').addEventListener('click',()=>{ pbStop(); showUpTo(0); });
+$('pbLast').addEventListener('click',()=>{ pbStop(); showAll(); });
+$('pbPrev').addEventListener('click',()=>{ pbStop(); pbStep(-1); });
+$('pbNext').addEventListener('click',()=>{ pbStop(); pbStep(1); });
+$('pbTrack').addEventListener('click',e=>{
+  pbStop();
+  const r = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX-r.left)/r.width;
+  showUpTo(Math.round(pct*allMeshes.length));
+});
+$('pbSpeed').addEventListener('change',()=>{ if(pbPlaying){ pbStop(); pbPlay(); } });
+
+/* ================= bootstrap ================= */
+let renderAll = function(){
+  renderClients();
+  renderClientDetail();
+  refresh3D();
+};
+function ensure3D(){
+  const detail = $('clientDetail');
+  if(detail.style.display==='none') return;
+  const div = $('threeCanvas');
+  if(!scene){ initThree(); refresh3D(); }
+  else {
+    const w=div.clientWidth,h=div.clientHeight;
+    if(w>0&&h>0){ camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); }
+  }
+}
+const _origRenderAll = renderAll;
+renderAll = function(){ _origRenderAll(); requestAnimationFrame(()=>ensure3D()); };
+
+applyI18n();  // triggers renderAll internally
+</script>
+</body>
+</html>
